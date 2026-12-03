@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animatsiyali sharlar</title>
+<style>
+  html, body { height:100%; margin:0; background:#14141c; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+  .hint { position:fixed; left:0; right:0; top:0; padding:12px; text-align:center;
+          font:14px system-ui, sans-serif; color:#eee; opacity:.7; pointer-events:none; }
+</style>
+</head>
+<body>
+<div class="hint">Ekranga bosing: yangi shar qo'shiladi ✨</div>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+// Ekran o'lchamiga moslash
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Shar yaratish
+function makeBall(x, y) {
+  return {
+    x: x ?? Math.random() * W,
+    y: y ?? Math.random() * H,
+    r: 12 + Math.random() * 24,          // radiusi
+    vx: (Math.random() - 0.5) * 6,       // gorizontal tezlik
+    vy: (Math.random() - 0.5) * 6,       // vertikal tezlik
+    hue: Math.random() * 360             // rangi
+  };
+}
+
+const balls = Array.from({ length: 25 }, () => makeBall());
+
+// Bosganda yangi sharlar qo'shish
+canvas.addEventListener('pointerdown', e => {
+  for (let i = 0; i < 5; i++) balls.push(makeBall(e.clientX, e.clientY));
+  if (balls.length > 200) balls.splice(0, 5);
+});
+
+// Asosiy animatsiya sikli
+function animate() {
+  // Oldingi kadrni yarim shaffof bo'yab, iz (trail) effekti hosil qilamiz
+  ctx.fillStyle = '#14141c';
+  ctx.globalAlpha = 0.18;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
+
+  for (const b of balls) {
+    b.x += b.vx;
+    b.y += b.vy;
+    b.hue = (b.hue + 0.5) % 360;
+
+    // Devorga urilganda qaytish
+    if (b.x < b.r || b.x > W - b.r) b.vx *= -1;
+    if (b.y < b.r || b.y > H - b.r) b.vy *= -1;
+    b.x = Math.max(b.r, Math.min(W - b.r, b.x));
+    b.y = Math.max(b.r, Math.min(H - b.r, b.y));
+
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = `hsl(${b.hue}, 80%, 60%)`;
+    ctx.fill();
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
